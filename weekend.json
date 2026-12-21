@@ -1,0 +1,16 @@
+{
+  "budget_micros": 1000000,
+  "spent_micros": 400000,
+  "reserve_micros": 100000,
+  "deadline_s": 240,
+  "slots": 4,
+  "rate_micros_per_s": 500,
+  "start_micros": 1000,
+  "minimum_s": 60,
+  "increment_s": 30,
+  "jobs": {
+    "dry": {"tasks": 6, "runtime_s": 40, "required": false},
+    "rain": {"tasks": 3, "runtime_s": 75, "required": false},
+    "rain_and_safety_car": {"tasks": 4, "runtime_s": 86, "required": true}
+  }
+}

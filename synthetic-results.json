@@ -1,0 +1,226 @@
+{
+  "weights": {
+    "dry": 75,
+    "rain": 1,
+    "rain_and_safety_car": 1
+  },
+  "expected_first_stop": 5,
+  "minimax_first_stop": 5,
+  "calls": [
+    {
+      "first_stop": 5,
+      "expected_ms": 1100128.5714285714,
+      "worst_regret_ms": 300,
+      "outcomes": {
+        "dry": {
+          "first_stop": 5,
+          "stops": [
+            5
+          ],
+          "compounds": [
+            "soft",
+            "soft"
+          ],
+          "total_ms": 1098300,
+          "gap_ms": 300
+        },
+        "rain": {
+          "first_stop": 5,
+          "stops": [
+            5
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1139250,
+          "gap_ms": 0
+        },
+        "rain_and_safety_car": {
+          "first_stop": 5,
+          "stops": [
+            5
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1198150,
+          "gap_ms": 0
+        }
+      }
+    },
+    {
+      "first_stop": 6,
+      "expected_ms": 1100257.142857143,
+      "worst_regret_ms": 21400,
+      "outcomes": {
+        "dry": {
+          "first_stop": 6,
+          "stops": [
+            6
+          ],
+          "compounds": [
+            "soft",
+            "soft"
+          ],
+          "total_ms": 1098000,
+          "gap_ms": 0
+        },
+        "rain": {
+          "first_stop": 6,
+          "stops": [
+            6
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1150250,
+          "gap_ms": 11000
+        },
+        "rain_and_safety_car": {
+          "first_stop": 6,
+          "stops": [
+            6
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1219550,
+          "gap_ms": 21400
+        }
+      }
+    },
+    {
+      "first_stop": 4,
+      "expected_ms": 1101116.2337662338,
+      "worst_regret_ms": 8550,
+      "outcomes": {
+        "dry": {
+          "first_stop": 4,
+          "stops": [
+            4
+          ],
+          "compounds": [
+            "soft",
+            "soft"
+          ],
+          "total_ms": 1099200,
+          "gap_ms": 1200
+        },
+        "rain": {
+          "first_stop": 4,
+          "stops": [
+            4
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1147800,
+          "gap_ms": 8550
+        },
+        "rain_and_safety_car": {
+          "first_stop": 4,
+          "stops": [
+            4
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1198150,
+          "gap_ms": 0
+        }
+      }
+    },
+    {
+      "first_stop": 8,
+      "expected_ms": 1102024.6753246754,
+      "worst_regret_ms": 43850,
+      "outcomes": {
+        "dry": {
+          "first_stop": 8,
+          "stops": [
+            8
+          ],
+          "compounds": [
+            "soft",
+            "soft"
+          ],
+          "total_ms": 1099200,
+          "gap_ms": 1200
+        },
+        "rain": {
+          "first_stop": 8,
+          "stops": [
+            8
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1173900,
+          "gap_ms": 34650
+        },
+        "rain_and_safety_car": {
+          "first_stop": 8,
+          "stops": [
+            8
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1242000,
+          "gap_ms": 43850
+        }
+      }
+    },
+    {
+      "first_stop": 3,
+      "expected_ms": 1104591.5584415584,
+      "worst_regret_ms": 17650,
+      "outcomes": {
+        "dry": {
+          "first_stop": 3,
+          "stops": [
+            3
+          ],
+          "compounds": [
+            "soft",
+            "hard"
+          ],
+          "total_ms": 1102500,
+          "gap_ms": 4500
+        },
+        "rain": {
+          "first_stop": 3,
+          "stops": [
+            3
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1156900,
+          "gap_ms": 17650
+        },
+        "rain_and_safety_car": {
+          "first_stop": 3,
+          "stops": [
+            3
+          ],
+          "compounds": [
+            "soft",
+            "inter"
+          ],
+          "total_ms": 1209150,
+          "gap_ms": 11000
+        }
+      }
+    }
+  ]
+}
