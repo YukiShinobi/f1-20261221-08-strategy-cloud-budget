@@ -41,3 +41,15 @@ python budget.py weekend.json forecasts.json --results local-data/results.json
 ```
 
 The optional audit needs saved totals for **all** cases. Use the same underlying race and forecast definitions. The tool checks names, weights and matrix completeness but cannot verify file origin. It minimises weighted total race time, breaking ties by worst regret then earlier stop. Follow-up tyre choices can adapt once the forecast resolves. Without saved results, the planner reports only cost and coverage. All examples are synthetic. [Explore the separate interactive pit strategy demo](https://yuki-motorsport-lab.vercel.app/#strategy).
+
+## Find a decision-preserving batch in a rehearsal
+
+```sh
+python budget.py weekend.json forecasts.json --results synthetic-results.json --max-expected-loss-ms 0
+```
+
+The weight-first recommendation spends 370,000 microcredits, takes 166 s and picks lap 6. The decision guard evaluates every feasible nonempty subset with all mandatory cases present. For each subset it chooses a lap using that subset alone, then scores the lap against the full saved matrix. The guard enforces the requested expected loss cap and ranks the survivors by lowest worst-case regret, highest weight, lowest cost and shortest wall time. It finds a 322,000-microcredit batch taking 161 s that preserves the full forecast's lap-5 call and 300 ms worst-case regret. If no batch qualifies, `decision_guard.recommendation` is null.
+
+This is a retrospective rehearsal. Selecting cases requires results for all cases and all candidate stops. Use independent scenarios to validate any scheduling policy before relying on it during a race. The existing exit status still reports full-batch feasibility.
+
+The decision guard was developed with AI assistance and uses a synthetic simulator result.

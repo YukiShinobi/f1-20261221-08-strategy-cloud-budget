@@ -107,3 +107,35 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(audit["subset_first_stop"], 6)
         self.assertAlmostEqual(audit["expected_loss_ms"], 9900 / 77)
         self.assertEqual(audit["subset_worst_regret_ms"], 21400)
+
+    def test_guard_preserves_call_when_weight_first_batch_fails(self):
+        result = json.loads(Path("synthetic-results.json").read_bytes())
+        report = plan(self.config, self.cases, results=result, max_expected_loss_ms=0)
+        self.assertEqual(report["decision_audit"]["subset_first_stop"], 6)
+        guarded = report["decision_guard"]["recommendation"]
+        self.assertEqual(guarded["batch"]["names"], ["rain", "rain_and_safety_car"])
+        self.assertEqual((guarded["batch"]["cost_micros"], guarded["batch"]["wall_s"]),
+                         (322000, 161))
+        self.assertEqual(guarded["decision_audit"]["subset_first_stop"], 5)
+        self.assertEqual(guarded["decision_audit"]["expected_loss_ms"], 0)
+
+    def test_guard_returns_no_recommendation_if_only_unsafe_batch_fits(self):
+        result = json.loads(Path("synthetic-results.json").read_bytes())
+        self.config.update(budget_micros=870000)
+        # Make rain too slow to run in any subset. The required safety-car case
+        # still fits and its result can be made to favor the unsafe stop.
+        self.config["jobs"]["rain"]["runtime_s"] = 999
+        self.cases["rain"]["weight"] = 75
+        result["weights"]["rain"] = 75
+        for call in result["calls"]:
+            outcomes = call["outcomes"]
+            outcomes["rain_and_safety_car"]["total_ms"] = outcomes["dry"]["total_ms"]
+        self.assertIsNotNone(plan(self.config, self.cases)["recommended"])
+        guard = plan(self.config, self.cases, results=result, max_expected_loss_ms=0)["decision_guard"]
+        self.assertIsNone(guard["recommendation"])
+
+    def test_guard_requires_matrix_and_nonnegative_integer_limit(self):
+        with self.assertRaisesRegex(ValueError, "saved simulator"):
+            plan(self.config, self.cases, max_expected_loss_ms=0)
+        with self.assertRaisesRegex(ValueError, "loss limit"):
+            plan(self.config, self.cases, max_expected_loss_ms=-1)
