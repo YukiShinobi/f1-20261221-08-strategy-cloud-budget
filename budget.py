@@ -79,8 +79,8 @@ def min_slots(jobs, deadline):
     return lo
 
 
-def decisions(results, weights, selected):
-    """Re-evaluate first-stop calls using saved simulator totals and no inferred race times."""
+def read_outcome_matrix(results, weights):
+    """Validate the complete simulator result before comparing subsets."""
     if (not isinstance(results, dict) or results.get("weights") != weights
             or any(type(w) is not int for w in results["weights"].values())):
         raise ValueError("results must use the same forecast weights")
@@ -101,26 +101,49 @@ def decisions(results, weights, selected):
             if not isinstance(outcome, dict):
                 raise ValueError("expected outcome object")
             matrix[lap][name] = number(outcome.get("total_ms"), "total_ms", 1)
-    if not selected:
-        return None
-    best = {n: min(row[n] for row in matrix.values()) for n in weights}
-
-    def weighted(lap, names):
-        return sum(matrix[lap][n] * weights[n] for n in names)
-
-    def worst(lap, names):
-        return max(matrix[lap][n] - best[n] for n in names)
-
-    def choice(names):
-        return min(matrix, key=lambda lap: (weighted(lap, names), worst(lap, names), lap or 0))
-
-    full, subset = choice(weights), choice(selected)
-    return dict(full_first_stop=full, subset_first_stop=subset,
-                expected_loss_ms=(weighted(subset, weights) - weighted(full, weights)) / sum(weights.values()),
-                subset_worst_regret_ms=worst(subset, weights), full_worst_regret_ms=worst(full, weights))
+    return matrix
 
 
-def plan(config, forecasts, retries=0, results=None):
+class DecisionAudit:
+    """Compare subset choices against the same complete saved forecast."""
+
+    def __init__(self, matrix, weights):
+        self.matrix = matrix
+        self.weights = weights
+        self.best = {name: min(row[name] for row in matrix.values()) for name in weights}
+        self.full = self.choice(weights)
+
+    def weighted(self, lap, names):
+        return sum(self.matrix[lap][name] * self.weights[name] for name in names)
+
+    def worst(self, lap, names):
+        return max(self.matrix[lap][name] - self.best[name] for name in names)
+
+    def choice(self, names):
+        return min(self.matrix, key=lambda lap: (self.weighted(lap, names),
+                                                  self.worst(lap, names), lap or 0))
+
+    def evaluate(self, selected):
+        if not selected:
+            return None
+        subset = self.choice(selected)
+        loss = self.weighted(subset, self.weights) - self.weighted(self.full, self.weights)
+        return dict(full_first_stop=self.full, subset_first_stop=subset,
+                    expected_loss_ms=loss / sum(self.weights.values()),
+                    subset_worst_regret_ms=self.worst(subset, self.weights),
+                    full_worst_regret_ms=self.worst(self.full, self.weights))
+
+
+def decisions(results, weights, selected):
+    """Re-evaluate first-stop calls using saved simulator totals."""
+    return DecisionAudit(read_outcome_matrix(results, weights), weights).evaluate(selected)
+
+
+def plan(config, forecasts, retries=0, results=None, max_expected_loss_ms=None):
+    if max_expected_loss_ms is not None:
+        number(max_expected_loss_ms, "expected loss limit")
+        if results is None:
+            raise ValueError("an expected loss limit requires saved simulator results")
     weights = validate(config, forecasts)
     attempts = 1 + number(retries, "retries", 0, 10)
     jobs = config["jobs"]
@@ -138,6 +161,8 @@ def plan(config, forecasts, retries=0, results=None):
     full = batch(sorted(jobs))
     required = {k for k in jobs if jobs[k]["required"]}
     best = rank = None
+    guarded = guarded_rank = None
+    audit = DecisionAudit(read_outcome_matrix(results, weights), weights) if results is not None else None
     # At most 4095 nonempty subsets. Required weather cases cannot be traded away.
     for size in range(1, len(jobs) + 1):
         for names in combinations(sorted(jobs), size):
@@ -145,8 +170,17 @@ def plan(config, forecasts, retries=0, results=None):
                 continue
             candidate = batch(list(names))
             key = (-candidate["weight"], candidate["cost_micros"], candidate["wall_s"], names)
-            if candidate["fits"] and (rank is None or key < rank):
+            if not candidate["fits"]:
+                continue
+            if rank is None or key < rank:
                 best, rank = candidate, key
+            if max_expected_loss_ms is not None:
+                evidence = audit.evaluate(names)
+                if evidence["expected_loss_ms"] <= max_expected_loss_ms:
+                    guarded_key = (evidence["subset_worst_regret_ms"], *key)
+                    if guarded_rank is None or guarded_key < guarded_rank:
+                        guarded = dict(batch=candidate, decision_audit=evidence)
+                        guarded_rank = guarded_key
 
     # Bound the number of complete extra passes by both money and time.
     one = full["cost_micros"] // attempts
@@ -159,8 +193,11 @@ def plan(config, forecasts, retries=0, results=None):
                   full=full, full_passes_possible=max(0, passes),
                   full_min_slots_for_time=min_slots(list(jobs.values()), deadline // attempts),
                   recommended=best, omitted=sorted(jobs.keys() - set(best["names"] if best else [])))
-    if results is not None:
-        report["decision_audit"] = decisions(results, weights, best["names"] if best else [])
+    if audit is not None:
+        report["decision_audit"] = audit.evaluate(best["names"] if best else [])
+    if max_expected_loss_ms is not None:
+        report["decision_guard"] = dict(max_expected_loss_ms=max_expected_loss_ms,
+                                        recommendation=guarded)
     return report
 
 
@@ -170,6 +207,8 @@ def main():
     parser.add_argument("forecasts", type=Path)
     parser.add_argument("--retries", type=int, default=0, help="full extra attempts to reserve")
     parser.add_argument("--results", type=Path, help="optional forecast.py output for a retrospective audit")
+    parser.add_argument("--max-expected-loss-ms", type=int,
+                        help="retrospectively find a feasible subset within this decision loss")
     args = parser.parse_args()
 
     def read(path):
@@ -177,7 +216,7 @@ def main():
 
     try:
         report = plan(read(args.weekend), read(args.forecasts), args.retries,
-                      read(args.results) if args.results else None)
+                      read(args.results) if args.results else None, args.max_expected_loss_ms)
         print(json.dumps(report, indent=2))
         return 0 if report["full"]["fits"] else 1
     except (ValueError, OSError) as exc:
