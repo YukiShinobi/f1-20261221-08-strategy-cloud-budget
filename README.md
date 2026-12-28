@@ -1,3 +1,5 @@
+> **Portfolio review — 28 December 2026:** The review audits whether a reduced forecast batch preserves the full solver's pit decision. The synthetic weight-first choice shifts lap 5 to 6; the decision guard recovers a cheaper batch that retains lap 5. Implementation review: [#1](https://github.com/YukiShinobi/f1-20261221-08-strategy-cloud-budget/pull/1). GitHub Actions passed for the reviewed heads at the time of this documentation update. Review changes are not part of the default branch until integrated.
+
 # Race strategy compute budget
 
 Which forecast could you leave out to meet a deadline, and would it change the pit call? This offline planner prices hypothetical compute tasks, fits a batch under a weekend cap and audits the sporting cost of dropping a case. It makes no network calls and starts no compute jobs.
